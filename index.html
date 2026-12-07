@@ -104,10 +104,10 @@ tr.best td{color:var(--obs)}
 .figs{display:grid;gap:18px}
 @media(min-width:760px){.figs{grid-template-columns:1fr 1fr}.figs .wide{grid-column:1/-1}}
 figure{margin:0}
-figure img{display:block;width:100%;max-width:100%;max-height:260px;object-fit:contain;object-position:left top;
-  border:1px solid var(--line);border-radius:8px;background:var(--sunk);cursor:zoom-in}
-figure.wide img{max-height:200px}
-figure.zoom img{max-height:none;cursor:zoom-out}
+figure img{display:block;width:100%;max-width:100%;
+  border:1px solid var(--line);border-radius:8px;background:var(--sunk);cursor:zoom-out}
+figure.compact img{max-height:230px;object-fit:contain;object-position:left top;cursor:zoom-in}
+figure.wide.compact img{max-height:180px}
 figcaption{font-size:.83rem;color:var(--muted);margin-top:7px}
 figcaption b{color:var(--fg);font-weight:500}
 
@@ -398,7 +398,7 @@ footer code{font-family:var(--font-mono);font-size:.95em}
   <section>
     <div class="shead">
       <h2>파이프라인</h2>
-      <p>사진 한 장과 영상 하나가 물성이 되기까지 — 그림을 클릭하면 크게 보입니다</p>
+      <p>사진 한 장과 영상 하나가 물성이 되기까지 — 그림을 클릭하면 작게 접힙니다</p>
     </div>
     <div class="figs">
       <figure>
@@ -627,7 +627,7 @@ rows(document.getElementById('stripYoung'),{label:'굽힘 강성 범위 대조',
         {name:'합성 영상',c:'var(--sim)',range:[100,46416],note:'46 kPa에서 닫힘',points:[{v:20000,t:'정답 20 kPa',c:'var(--warn)',below:true}]}]});
 
 /* ---------- 3-D 점군 뷰어 ---------- */
-document.querySelectorAll('.figs img').forEach(im=>im.addEventListener('click',()=>im.parentElement.classList.toggle('zoom')));
+document.querySelectorAll('.figs img').forEach(im=>im.addEventListener('click',()=>im.parentElement.classList.toggle('compact')));
 
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const badge=document.getElementById('badge'), fnum=document.getElementById('fnum'), slider=document.getElementById('frame');
