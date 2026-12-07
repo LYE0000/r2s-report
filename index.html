@@ -84,6 +84,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--obs);outline-of
 .chart h3{margin:0 0 2px;font-size:.95rem;font-weight:600}
 .chart p{margin:0 0 8px;font-size:.8rem;color:var(--muted)}
 .chart svg{display:block;width:100%;height:auto}
+.keys{display:flex;flex-wrap:wrap;gap:5px 15px;margin-top:8px;font-size:.8rem;color:var(--muted)}
+.key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.key i.band{width:15px;border-radius:2px;background:var(--obs);opacity:.3}
+.key b{color:var(--fg);font-weight:500}
 
 /* 표 */
 .tblwrap{overflow-x:auto}
@@ -561,39 +565,37 @@ function distChart(d){
 
 /* ---------- 정답 대조 스트립 ---------- */
 function strip(el,o){
-  const W=560,H=128,L=18,R=18,AX=70;
+  const W=560,H=70,L=16,R=16,AX=34;
   const x0=Math.log10(o.min),x1=Math.log10(o.max);
   const X=v=>L+(Math.log10(v)-x0)/(x1-x0)*(W-L-R);
   let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label}">`;
   if(o.band){const a=X(o.band[0]),b=X(o.band[1]);
-    s+=`<rect x="${a.toFixed(1)}" y="${AX-11}" width="${(b-a).toFixed(1)}" height="22" fill="var(--obs)" opacity=".18" rx="3"/>`;
-    s+=`<text x="${((a+b)/2).toFixed(1)}" y="${AX+4}" font-size="10.5" fill="var(--obs)" text-anchor="middle">${o.bandLabel}</text>`;}
+    s+=`<rect x="${a.toFixed(1)}" y="${AX-12}" width="${(b-a).toFixed(1)}" height="24" fill="var(--obs)" opacity=".2" rx="3"/>`;}
   s+=`<line x1="${L}" x2="${W-R}" y1="${AX}" y2="${AX}" stroke="var(--line)" stroke-width="1.5"/>`;
   o.ticks.forEach(t=>{const x=X(t);
-    s+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${AX+6}" y2="${AX+11}" stroke="var(--line)" stroke-width="1.5"/>`;
-    s+=`<text x="${x.toFixed(1)}" y="${AX+24}" font-size="10.5" fill="var(--muted)" text-anchor="middle" font-family="var(--font-mono)">${o.tfmt(t)}</text>`;});
-  o.marks.forEach(m=>{
-    const x=X(m.v), up=m.up!==false, lvl=m.lvl||1;
-    const my=up?AX-(lvl===2?34:14):AX+(lvl===2?50:32);
-    const ty=up?my-8:my+14;
-    s+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${AX}" y2="${my}" stroke="${m.c}" stroke-width="1.8"/>`;
-    s+=`<circle cx="${x.toFixed(1)}" cy="${my}" r="4.2" fill="${m.c}"/>`;
-    s+=`<text x="${x.toFixed(1)}" y="${ty}" font-size="11" fill="var(--fg)" text-anchor="middle">${m.label}</text>`;});
-  el.innerHTML=s+'</svg>';
+    s+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${AX+8}" y2="${AX+13}" stroke="var(--line)" stroke-width="1.5"/>`;
+    s+=`<text x="${x.toFixed(1)}" y="${AX+27}" font-size="11" fill="var(--muted)" text-anchor="middle" font-family="var(--font-mono)">${o.tfmt(t)}</text>`;});
+  o.marks.forEach(m=>{const x=X(m.v);
+    s+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${AX-15}" y2="${AX+5}" stroke="${m.c}" stroke-width="2"/>`;
+    s+=`<circle cx="${x.toFixed(1)}" cy="${AX-15}" r="4.5" fill="${m.c}" stroke="var(--surface)" stroke-width="1.5"/>`;});
+  s+='</svg>';
+  const keys=(o.band?`<span class="key"><i class="band"></i>${o.bandLabel}</span>`:'')+
+    o.marks.map(m=>`<span class="key"><i style="background:${m.c}"></i>${m.label} <b class="num">${m.vlabel}</b></span>`).join('');
+  el.innerHTML=s+`<div class="keys">${keys}</div>`;
 }
 strip(document.getElementById('stripAir'),{label:'공기 저항 정답 대조',min:0.1,max:10,
   ticks:[0.1,0.3,1,3,10],tfmt:v=>String(v),
-  marks:[{v:1.5,c:'var(--warn)',label:'합성 정답 1.5',up:true,lvl:1},
-         {v:0.968,c:'var(--sim)',label:'합성에서 되찾은 0.97',up:false,lvl:1},
-         {v:0.6,c:'var(--fg)',label:'교수님 T01 ≈ 0.6',up:false,lvl:2},
-         {v:0.487,c:'var(--hand)',label:'내 수건 0.487',up:true,lvl:2}]});
+  marks:[{v:0.487,c:'var(--hand)',label:'내 수건',vlabel:'0.487'},
+         {v:0.6,c:'var(--fg)',label:'교수님 T01',vlabel:'≈ 0.6'},
+         {v:0.968,c:'var(--sim)',label:'합성에서 되찾음',vlabel:'0.97'},
+         {v:1.5,c:'var(--warn)',label:'합성 정답',vlabel:'1.5'}]});
 strip(document.getElementById('stripYoung'),{label:'굽힘 강성 정답 대조',min:100,max:1e6,
   ticks:[100,1e3,1e4,1e5,1e6],tfmt:v=>'1e'+Math.round(Math.log10(v)),
-  band:[316,316228],bandLabel:'내 수건에서 배제하지 못한 범위',
-  marks:[{v:20000,c:'var(--warn)',label:'합성 정답 2e4',up:true,lvl:1},
-         {v:46416,c:'var(--sim)',label:'합성 상한 4.6e4',up:false,lvl:1},
-         {v:1e5,c:'var(--fg)',label:'교수님 T01 상한 ≈ 1e5',up:false,lvl:2},
-         {v:9996,c:'var(--hand)',label:'내 수건 채택 1e4',up:true,lvl:2}]});
+  band:[316,316228],bandLabel:'내 수건에서 배제하지 못한 범위 <b class="num">3.2e2 – 3.2e5</b>',
+  marks:[{v:9996,c:'var(--hand)',label:'내 수건 채택',vlabel:'1e4'},
+         {v:20000,c:'var(--warn)',label:'합성 정답',vlabel:'2e4'},
+         {v:46416,c:'var(--sim)',label:'합성 상한',vlabel:'4.6e4'},
+         {v:1e5,c:'var(--fg)',label:'교수님 T01 상한',vlabel:'≈ 1e5'}]});
 
 /* ---------- 3-D 점군 뷰어 ---------- */
 document.querySelectorAll('.figs img').forEach(im=>im.addEventListener('click',()=>im.parentElement.classList.toggle('zoom')));
