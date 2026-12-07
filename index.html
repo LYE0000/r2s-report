@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="휴대폰 영상에서 측정한 수건의 공기 저항과 굽힘 강성 — DL Assignment 02 Real2Sim">
+<style>:root{color-scheme:light}html{-webkit-text-size-adjust:100%}body{margin:0}img{max-width:100%}</style>
+<title>Real2Sim 수건 물성_옝</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 레이아웃: 단일 컬럼 스크롤 — 요약 수치 → 3D 비교 → 손실 곡선 → 검증 → 한계 */
+:root{
+  --bg:#F5F8F5; --surface:#FFFFFF; --sunk:#EDF2EE; --line:#D9E2DB;
+  --fg:#111B15; --muted:#5B6D62;
+  --obs:#2F9E44; --sim:#E8590C; --prof:#7048E8; --hand:#1C7ED6; --warn:#C2255C;
+  --font-sans:"IBM Plex Sans KR",-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0D130F; --surface:#151D18; --sunk:#111913; --line:#26332B;
+  --fg:#E6EFE8; --muted:#90A496;
+  --obs:#51CF66; --sim:#FF922B; --prof:#B197FC; --hand:#4DABF7; --warn:#F06595;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0D130F; --surface:#151D18; --sunk:#111913; --line:#26332B;
+  --fg:#E6EFE8; --muted:#90A496;
+  --obs:#51CF66; --sim:#FF922B; --prof:#B197FC; --hand:#4DABF7; --warn:#F06595;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-sans);line-height:1.6;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding-block:40px 64px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(1.75rem,4.5vw,2.6rem);line-height:1.15;margin:.2em 0 .3em;text-wrap:balance;font-weight:600;letter-spacing:-.02em}
+h2{font-size:1.2rem;margin:0 0 .2em;font-weight:600;letter-spacing:-.01em}
+.eyebrow{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--obs);margin:0}
+.lede{color:var(--muted);max-width:62ch;margin:0}
+section{margin-top:44px}
+.shead{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.shead p{margin:0;color:var(--muted);font-size:.87rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+
+/* 요약 타일 */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:26px}
+.tile{padding:16px 18px}
+.tile .k{font-size:.76rem;color:var(--muted);margin:0 0 6px;letter-spacing:.02em}
+.tile .v{font-family:var(--font-mono);font-size:1.75rem;font-weight:500;line-height:1.1;margin:0;font-variant-numeric:tabular-nums}
+.tile .u{font-size:.8rem;color:var(--muted);font-family:var(--font-sans)}
+.tile .n{font-size:.78rem;color:var(--muted);margin:6px 0 0}
+.tile.flag{border-color:var(--warn)}
+.tile.flag .v{color:var(--warn)}
+
+/* 3D 뷰어 */
+.viewer{padding:12px 12px 14px}
+.stage{position:relative;background:var(--sunk);border-radius:7px;overflow:hidden}
+canvas{display:block;width:100%;height:clamp(300px,52vh,460px);touch-action:none;cursor:grab}
+canvas.drag{cursor:grabbing}
+.badge{position:absolute;top:10px;left:12px;right:12px;font-family:var(--font-mono);font-size:.74rem;color:var(--muted);
+  background:color-mix(in srgb,var(--surface) 82%,transparent);border:1px solid var(--line);border-radius:5px;padding:3px 8px}
+#lobs[aria-pressed=true]{background:var(--obs);border-color:var(--obs);color:#fff}
+#lmine[aria-pressed=true]{background:var(--sim);border-color:var(--sim);color:#fff}
+#lprof[aria-pressed=true]{background:var(--prof);border-color:var(--prof);color:#fff}
+#lstiff[aria-pressed=true]{background:var(--prof);border-color:var(--prof);color:#fff;opacity:.62}
+.badge b{color:var(--fg);font-weight:500}
+.badge .ho{color:var(--warn)}
+.legend{position:absolute;bottom:10px;left:12px;display:flex;gap:12px;font-size:.74rem;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.ctl .grow{flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:9px}
+input[type=range]{flex:1;min-width:0;accent-color:var(--obs)}
+button{font:inherit;font-size:.82rem;color:var(--fg);background:var(--surface);border:1px solid var(--line);
+  border-radius:6px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:var(--obs)}
+button[aria-pressed=true]{background:var(--obs);border-color:var(--obs);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--obs);outline-offset:2px}
+.views{display:flex;gap:6px;flex-wrap:wrap}
+.hint{color:var(--muted);font-size:.78rem;margin:10px 0 0}
+
+/* 곡선 */
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.chart{padding:14px 14px 10px}
+.chart h3{margin:0 0 2px;font-size:.95rem;font-weight:600}
+.chart p{margin:0 0 8px;font-size:.8rem;color:var(--muted)}
+.chart svg{display:block;width:100%;height:auto}
+
+/* 표 */
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:.74rem;color:var(--muted);font-weight:500;letter-spacing:.03em}
+td.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+tr.best td{color:var(--obs)}
+.pass{color:var(--obs);font-weight:500}
+.fail{color:var(--warn);font-weight:500}
+
+/* 그림 */
+.figs{display:grid;gap:18px}
+@media(min-width:760px){.figs{grid-template-columns:1fr 1fr}.figs .wide{grid-column:1/-1}}
+figure{margin:0}
+figure img{display:block;width:100%;max-width:100%;max-height:260px;object-fit:contain;object-position:left top;
+  border:1px solid var(--line);border-radius:8px;background:var(--sunk);cursor:zoom-in}
+figure.wide img{max-height:200px}
+figure.zoom img{max-height:none;cursor:zoom-out}
+figcaption{font-size:.83rem;color:var(--muted);margin-top:7px}
+figcaption b{color:var(--fg);font-weight:500}
+
+/* 한계 */
+.limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.limit{padding:15px 17px}
+.limit h3{margin:0 0 5px;font-size:.92rem;font-weight:600}
+.limit p{margin:0;font-size:.85rem;color:var(--muted)}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.78rem}
+footer code{font-family:var(--font-mono);font-size:.95em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">휴대폰 영상 → 시뮬레이터 물성</p>
+    <h1>수건 한 장의 공기 저항과 굽힘 강성</h1>
+    <p class="lede">37 × 39 cm, 15 g 면 수건을 두 손으로 들고 찍은 257 프레임(8.5초)에서
+      격자점 121개를 추적하고 3-D로 복원한 뒤, MuJoCo 천 시뮬레이션이 그 궤적을 가장 잘 따라가는
+      물성값을 찾았습니다. 아래 3-D 장면은 영상에서 복원한 실제 천이며, 마우스로 돌려 볼 수 있습니다.</p>
+  </header>
+
+  <div class="tiles">
+    <div class="card tile">
+      <p class="k">공기 저항</p>
+      <p class="v">0.487 <span class="u">N·s/m³</span></p>
+      <p class="n">U자 곡선의 최솟값에서 결정. 시간상수 0.21 s</p>
+    </div>
+    <div class="card tile flag">
+      <p class="k">굽힘 강성 (young)</p>
+      <p class="v">3.2×10² – 3.2×10⁵ <span class="u">Pa</span></p>
+      <p class="n">상한 미결정. 범위의 로그 중앙값 1.0×10⁴ Pa를 채택</p>
+    </div>
+    <div class="card tile">
+      <p class="k">굽힘 길이</p>
+      <p class="v">1.9 <span class="u">cm</span></p>
+      <p class="n">천 크기 37 cm의 1/20 — 잘 늘어지는 천</p>
+    </div>
+    <div class="card tile">
+      <p class="k">추적 가시율</p>
+      <p class="v">90.1 <span class="u">%</span></p>
+      <p class="n">121점 × 257프레임 중 천 위에서 보인 비율</p>
+    </div>
+  </div>
+
+  <section>
+    <div class="shead">
+      <h2>복원한 천, 여러 각도에서</h2>
+      <p>초록 = 영상에서 복원한 추적점 · 파랑 = 손이 잡은 두 모서리</p>
+    </div>
+    <div class="card viewer">
+      <div class="stage">
+        <canvas id="cv" aria-label="복원한 천의 3-D 점군"></canvas>
+        <div class="badge num" id="badge">데이터 읽는 중…</div>
+        <div class="legend">
+          <span><i style="background:var(--obs)"></i>관측</span>
+          <span><i style="background:var(--sim)"></i>내 값</span>
+          <span><i style="background:var(--prof)"></i>교수님 값</span>
+          <span><i style="background:var(--hand)"></i>손</span>
+        </div>
+      </div>
+      <div class="ctl">
+        <button id="play" type="button">재생</button>
+        <div class="grow">
+          <input id="frame" type="range" min="0" max="256" value="0" step="1" aria-label="프레임">
+          <span class="num" id="fnum" style="min-width:4.5em">0</span>
+        </div>
+      </div>
+      <div class="ctl">
+        <div class="views">
+          <button type="button" data-az="-90" data-el="2">정면</button>
+          <button type="button" data-az="0" data-el="2">측면</button>
+          <button type="button" data-az="-90" data-el="80">위에서</button>
+          <button type="button" data-az="-50" data-el="22">비스듬</button>
+        </div>
+        <button id="tgrid" type="button" aria-pressed="true">격자선</button>
+        <button id="ttrail" type="button" aria-pressed="false">자취</button>
+      </div>
+      <div class="ctl">
+        <span style="font-size:.8rem;color:var(--muted)">겹쳐 보기</span>
+        <button id="lobs" type="button" aria-pressed="true">관측</button>
+        <button id="lmine" type="button" aria-pressed="true">내 값 (young 1e4)</button>
+        <button id="lprof" type="button" aria-pressed="true">교수님 범위 중앙 (3.2e3)</button>
+        <button id="lstiff" type="button" aria-pressed="false">교수님 범위 끝 (1e5)</button>
+      </div>
+      <p class="hint">드래그로 회전, 휠로 확대. 세로축이 중력 반대 방향(위)입니다.
+        프레임 221부터는 물성을 맞추는 데 쓰지 않은 <span style="color:var(--warn)">held-out</span> 구간입니다.
+        시뮬레이션 두 벌은 <b>같은 손 궤적</b>에 물성값만 바꿔 돌린 것으로, 배지의 숫자는 관측 점과의 평균 3-D 거리입니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="shead">
+      <h2>내 값 vs 교수님 값</h2>
+      <p>같은 손 궤적에 물성값만 바꿔 돌린 세 시뮬레이션 — 관측 점과의 평균 3-D 거리 (mm)</p>
+    </div>
+    <p class="lede" style="margin-bottom:12px">교수님 T01에서 정해진 것은 공기 저항 0.6 하나이고,
+      강성은 "1e5 위는 아니다"라는 상한뿐입니다. 그래서 그 범위를 두 지점 — 로그 중앙값 3.2e3과 끝 1e5 — 으로 대표했습니다.
+      두 줄 모두 air는 0.6으로 같습니다.</p>
+    <div class="card tblwrap">
+      <table>
+        <thead><tr><th>물성값</th><th>young (Pa)</th><th>air</th><th>전체</th><th>fit</th><th>held-out</th></tr></thead>
+        <tbody>
+          <tr class="best"><td>내 값</td><td class="num">1.0e4</td><td class="num">0.487</td><td class="num">65.5</td><td class="num">79.1</td><td class="num">47.1</td></tr>
+          <tr><td>교수님 범위 중앙</td><td class="num">3.2e3</td><td class="num">0.600</td><td class="num">65.9</td><td class="num">78.6</td><td class="num">48.6</td></tr>
+          <tr><td>교수님 범위 끝</td><td class="num">1.0e5</td><td class="num">0.600</td><td class="num">68.7</td><td class="num">83.0</td><td class="num">49.4</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card chart" style="margin-top:12px">
+      <h3>프레임별 3-D 거리 (mm)</h3>
+      <p>주황 = 내 값, 보라 = 교수님 값. 두 선이 거의 포개집니다.</p>
+      <div id="chartDist"></div>
+    </div>
+    <div class="limits" style="margin-top:12px">
+      <div class="card limit">
+        <h3>두 값은 구분되지 않습니다</h3>
+        <p>전체 평균이 <span class="num">65.5</span> vs <span class="num">65.9 mm</span>로 <span class="num">0.4 mm</span> 차이입니다.
+          시뮬레이터 자체 잡음 <span class="num">0.88 mm</span>보다 작아, 이 영상으로는 내 값과 교수님 값 중
+          어느 쪽이 맞는지 말할 수 없습니다. fit 구간에서는 오히려 교수님 값이 0.5 mm 낮습니다.</p>
+      </div>
+      <div class="card limit">
+        <h3>뻣뻣한 쪽은 구분됩니다</h3>
+        <p>young을 상한 1e5로 올리면 <span class="num">68.7 mm</span>로 <span class="num">+3.2 mm</span>.
+          허용치 2.63 mm를 넘습니다. 다만 그 허용치는 영상 평면에서 잰 값이라, 3-D에서의 잡음은 따로 재지 않았습니다.</p>
+      </div>
+      <div class="card limit">
+        <h3>3-D 거리가 영상 손실의 두 배</h3>
+        <p>물성을 맞출 때 쓴 영상 평면 손실은 34.7 mm인데 3-D 거리는 65.5 mm입니다.
+          차이는 카메라 광축 방향 오차로, 영상에 투영하면 사라지지만 3-D에서는 그대로 남습니다.
+          단안 깊이 추정의 한계가 그대로 드러나는 숫자입니다.</p>
+      </div>
+      <div class="card limit">
+        <h3>held-out이 fit보다 낮은 이유</h3>
+        <p>held-out 구간(221–256)은 천을 펴서 거의 정지한 장면이라 맞히기 쉽습니다.
+          47 mm와 79 mm의 차이는 모델이 좋아서가 아니라 장면이 쉬워서입니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="shead">
+      <h2>깊이 오차의 증거</h2>
+      <p>천은 늘어나지 않습니다 — 관측 점군이 물리적으로 가능한 크기를 넘는가</p>
+    </div>
+    <div class="card chart">
+      <h3>프레임별 최대 점간 거리 (cm)</h3>
+      <p>37 × 39 cm 천에서 두 점이 가장 멀어질 수 있는 거리는 대각선 <b class="num">53.8 cm</b>입니다.
+        그 위는 측정 오차일 수밖에 없습니다.</p>
+      <div id="chartDiam"></div>
+    </div>
+    <div class="limits" style="margin-top:12px">
+      <div class="card limit">
+        <h3>관측은 한계를 넘습니다</h3>
+        <p>최대 <span class="num">57.0 cm</span>, 257프레임 중 <span class="num">18프레임(7.0%)</span>에서 53.8 cm를 초과합니다.
+          천이 3 cm 늘어난 셈이라 불가능한 값이고, 원인은 가장자리 추적점의 깊이가 배경을 집어 몇 십 cm 뒤로 날아간 것입니다.</p>
+      </div>
+      <div class="card limit">
+        <h3>시뮬레이션은 넘지 않습니다</h3>
+        <p>최대 <span class="num">49.3 cm</span>, 초과 프레임 <span class="num">0</span>.
+          시뮬레이터는 천을 늘일 수 없으니 당연한 결과이고, 그래서 두 곡선의 간격이 곧 깊이 오차의 크기입니다.</p>
+      </div>
+      <div class="card limit">
+        <h3>물성 추정에는 거의 영향이 없습니다</h3>
+        <p>손실을 영상 평면(픽셀)에서 쟀기 때문입니다. 깊이가 틀려도 카메라로 투영하면 대부분 상쇄됩니다.
+          3-D 거리 65.5 mm와 영상 손실 34.7 mm의 차이가 상쇄된 양에 해당합니다.</p>
+      </div>
+      <div class="card limit">
+        <h3>고치려면</h3>
+        <p>깊이 창의 분위수를 더 낮추거나, 이웃 격자점과의 거리가 불가능한 점을 `vis`에서 빼는 후처리가 필요합니다.
+          근본적으로는 RGB-D 카메라를 쓰면 사라지는 오차입니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="shead">
+      <h2>손실 곡선</h2>
+      <p>시뮬레이션과 관측 점 사이의 평균 거리 (mm). 낮을수록 잘 맞음</p>
+    </div>
+    <div class="charts">
+      <div class="card chart">
+        <h3>공기 저항</h3>
+        <p>young을 3.2×10³으로 고정하고 훑음 — 양쪽이 모두 올라가는 뚜렷한 U자</p>
+        <div id="chartAir"></div>
+      </div>
+      <div class="card chart">
+        <h3>굽힘 강성</h3>
+        <p>공기 저항을 0.487로 고정 — 10³부터 오른쪽 끝까지 허용 띠 안에 머묾</p>
+        <div id="chartYoung"></div>
+      </div>
+    </div>
+    <div class="card tblwrap" style="margin-top:14px">
+      <table>
+        <thead><tr><th>공기 저항</th><th>fit (mm)</th><th>held-out (mm)</th><th>굽힘 강성</th><th>fit (mm)</th><th>held-out (mm)</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="shead">
+      <h2>기준값과 대조</h2>
+      <p>같은 로그 축 위에 — 합성 영상의 정답, 교수님 영상 T01, 내 수건의 추정값</p>
+    </div>
+    <div class="card chart" style="padding:16px 18px 10px">
+      <h3>공기 저항 (N·s/m³)</h3>
+      <p>교수님 영상 T01(36 × 32 cm, 15 g, 같은 천 묶음)은 약 0.6에서 손실이 뚜렷이 최소였습니다.
+        내 값 0.487과의 차이는 <b class="num">0.09 decade</b> — 채점 기준인
+        <span class="num">|log10(내 air / 정답 air)|</span>로 보면 매우 가깝습니다.</p>
+      <div id="stripAir"></div>
+    </div>
+    <div class="card chart" style="padding:16px 18px 10px;margin-top:12px">
+      <h3>굽힘 강성 young (Pa)</h3>
+      <p>초록 띠가 내 수건에서 배제하지 못한 범위입니다. 교수님 T01은 10⁵부터 손실이 나빠져 상한이 닫혔고,
+        합성 영상도 4.6×10⁴에서 닫혔습니다. 내 수건만 격자 오른쪽 끝까지 열려 있습니다.</p>
+      <div id="stripYoung"></div>
+    </div>
+    <p class="hint">세 값의 성격이 다릅니다. <b>합성 영상</b>은 시뮬레이터가 만든 진짜 정답,
+      <b>교수님 T01</b>은 다른 천·다른 촬영에서 같은 방법으로 얻은 비교값,
+      <b>내 수건의 진짜 정답</b>(같은 천을 RGB-D로 측정한 값)은 공개되지 않았습니다.
+      따라서 T01과의 0.09 decade는 "정답과의 오차"가 아니라 "같은 방법이 비슷한 천에서 비슷한 값을 낸다"는 일관성 근거입니다.</p>
+  </section>
+
+  <section>
+    <div class="shead">
+      <h2>검증</h2>
+      <p>정답을 아는 합성 영상과, 가정을 바꿔 본 ablation</p>
+    </div>
+    <div class="limits">
+      <div class="card limit">
+        <h3>합성 영상 — 공기 저항 <span class="pass">PASS</span></h3>
+        <p>정답 1.5 → 찾은 값 0.97 (<span class="num">−0.19</span> decade). 기준 0.3 이내지만 과소추정 방향으로 치우쳤습니다.</p>
+      </div>
+      <div class="card limit">
+        <h3>합성 영상 — 강성 <span class="pass">PASS</span></h3>
+        <p>상한 4.6×10⁴가 정답 2×10⁴을 올바르게 포함. 합성에서는 상한이 유한하게 나왔다는 점이 중요합니다.</p>
+      </div>
+      <div class="card limit">
+        <h3>Ablation — young을 10⁵에서</h3>
+        <p>공기 저항 0.487 → 0.542, <span class="num">+0.05</span> decade. 강성을 32배 바꿔도 거의 불변이라 두 물성은 사실상 독립입니다.</p>
+      </div>
+      <div class="card limit">
+        <h3>시뮬레이터 자체 잡음</h3>
+        <p>같은 파라미터로 두 번 돌린 결과의 차이가 <span class="num">0.88 mm</span>. 허용치 2.63 mm는 그 3배입니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="shead">
+      <h2>이 영상으로 정하지 못한 것</h2>
+      <p>곡선의 모양이 그대로 근거가 됩니다</p>
+    </div>
+    <div class="limits">
+      <div class="card limit">
+        <h3>강성의 상한</h3>
+        <p>young을 10³에서 3.2×10⁵까지 320배 올려도 손실 변화가 1.5 mm로 허용치 2.63 mm 안에 머뭅니다.
+          굽힘 길이가 강성의 세제곱근에 비례해, 가장 뻣뻣한 값조차 6 cm로 천 크기 37 cm보다 훨씬 작기 때문입니다.</p>
+      </div>
+      <div class="card limit">
+        <h3>왜 합성에서는 됐나</h3>
+        <p>합성 영상의 손실 바닥은 9.9 mm, 실제 영상은 35.0 mm로 3.5배 차이입니다.
+          알고리즘이 아니라 측정 잡음 — 손 떨림 31.7 mm rms, 단안 깊이 오차, 추적 오차 — 이 강성 신호를 덮었습니다.</p>
+      </div>
+      <div class="card limit">
+        <h3>카메라 높이</h3>
+        <p>0.61 m로 나왔지만 화면 아래 바닥 띠가 39줄뿐이라 신뢰도가 낮습니다.
+          중력 방향은 문틀 세로선 7개(잔차 0.4° 이하)에서 따로 얻었으므로 결과에는 영향이 없습니다.</p>
+      </div>
+      <div class="card limit">
+        <h3>T01은 상한이 닫혔는데</h3>
+        <p>교수님 영상 T01은 10⁵부터 손실이 나빠져 상한이 생겼고, 아래쪽은 10²–3×10⁴이 모두 같아 하한이 없었습니다.
+          내 영상은 정반대로 하한(3.2×10²)만 얻었습니다. 손 움직임의 종류와 잡음 수준이 어느 쪽 끝을 드러내는지 가른 것으로 보입니다.</p>
+      </div>
+      <div class="card limit">
+        <h3>두께 가정</h3>
+        <p>시뮬레이터가 두께를 2 mm로 고정하므로 정해지는 것은 young 자체가 아니라 <span class="num">E·t³</span> 조합입니다.
+          두께에 의존하지 않는 양은 굽힘 길이 1.9 cm 쪽입니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="shead">
+      <h2>파이프라인</h2>
+      <p>사진 한 장과 영상 하나가 물성이 되기까지 — 그림을 클릭하면 크게 보입니다</p>
+    </div>
+    <div class="figs">
+      <figure>
+        <img src="fig/corners.jpg" alt="평평하게 편 수건 사진 위의 SAM 마스크와 네 모서리">
+        <figcaption><b>⓪ 메쉬</b> — 평평하게 편 사진에서 Grounding DINO가 천을 찾고 SAM 2.1이 마스크를 만든 뒤,
+          볼록 껍질을 사각형으로 근사해 모서리 c0–c3를 얻습니다. 자로 잰 37 × 39 cm를 넣어 21 × 19 격자(399 꼭짓점, 간격 2 cm) 메쉬가 나옵니다.</figcaption>
+      </figure>
+      <figure>
+        <img src="fig/reprojection.jpg" alt="만든 메쉬를 원래 사진에 다시 투영한 결과">
+        <figcaption><b>⓪ 검산</b> — 만든 메쉬를 원래 사진에 다시 그려 마스크와 비교합니다. IoU 0.983.</figcaption>
+      </figure>
+      <figure class="wide">
+        <img src="fig/m2_tracks.png" alt="8개 프레임에 찍힌 추적점">
+        <figcaption><b>② 추적</b> — CoTracker3가 11 × 11 격자점 121개를 257프레임 내내 따라갑니다.
+          초록 = 보임, 빨강 = 가려짐, 파랑 = 손이 잡은 모서리. 가시율 90.1%.
+          천이 드리워진 프레임에서 왼쪽이 빨개지는 것은 실제로 뒤로 말려 안 보이기 때문입니다.</figcaption>
+      </figure>
+      <figure class="wide">
+        <img src="fig/m3_lift.png" alt="깊이 배율, 손 사이 거리, 3-D 점">
+        <figcaption><b>③ 3-D로 올리기</b> — 왼쪽: 프레임마다 다시 잰 깊이 배율(중앙값 1.06).
+          가운데: 두 손 사이 거리가 천의 변 39 cm를 넘지 않음(최대 35 cm). 오른쪽: 복원한 3-D 점.</figcaption>
+      </figure>
+      <figure class="wide">
+        <img src="fig/m4_overlay_compare.png" alt="세 가지 강성으로 돌린 시뮬레이션을 영상에 겹친 것">
+        <figcaption><b>④ 겹쳐 보기</b> — 위에서부터 고른 값(1e4) / 범위 끝(3.2e5) / 그 10배(3.2e6).
+          위 두 줄은 육안으로 구별되지 않아 상한을 정하지 못했음을 보여주고,
+          맨 아래 줄의 차이는 뻣뻣해서가 아니라 시뮬레이션이 수치적으로 불안정해진 결과입니다.</figcaption>
+      </figure>
+    </div>
+
+    <div class="card tblwrap" style="margin-top:16px">
+      <table>
+        <thead><tr><th>메쉬 품질</th><th>값</th><th>기준</th><th>판정</th></tr></thead>
+        <tbody>
+          <tr><td>사진 대비 비율 오차</td><td class="num">−1.86 %</td><td class="num">±5 %</td><td class="pass">통과</td></tr>
+          <tr><td>메쉬 vs 마스크 IoU</td><td class="num">0.983</td><td class="num">&gt; 0.85</td><td class="pass">통과</td></tr>
+          <tr><td>초점거리 (35 mm 환산)</td><td class="num">64.8 mm</td><td class="num">15 – 60 mm</td><td class="fail">초과</td></tr>
+          <tr><td>모서리 재투영 오차</td><td class="num">15.2 px</td><td>—</td><td>4032 px 사진 기준</td></tr>
+          <tr><td>인접 변 사이 각</td><td class="num">91.05°</td><td class="num">90°</td><td class="pass">양호</td></tr>
+          <tr><td>텍스처 채움</td><td class="num">0.99</td><td>—</td><td class="pass">양호</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">메쉬 검사는 <code>passed: false</code>로 끝났지만 원인은 초점거리 하나입니다.
+      천을 정면에 가깝게 찍으면 소실점이 무한대로 가서 초점거리 추정이 불안정해지고 과대평가됩니다.
+      이 값은 사진을 펴서 메쉬를 만들 때만 쓰이고, 영상 쪽은 체커보드로 구한 fx 1044.8을 쓰므로 이후 단계에 영향이 없습니다.
+      메쉬 자체의 품질은 비율 오차 1.86 %와 IoU 0.983이 보증합니다.</p>
+  </section>
+
+  <footer>
+    <p>카메라: 체커보드 40뷰, RMS 0.81 px, fx 1044.8 · 중력: 영상 속 세로선, 기울기 3.16° ·
+      깊이: Depth-Anything-V2-Metric-Indoor-Base · 추적: CoTracker3, 11×11 격자 ·
+      물성 탐색은 영상 평면(픽셀) 손실, 프레임 0–220 학습 / 221–256 held-out.</p>
+    <p>관측 3-D 점은 <code>results_T01.zip</code>의 <code>obs.npz</code>, 시뮬레이션 두 벌은 같은 손 궤적에
+      물성값만 바꿔 MuJoCo로 돌린 <code>sims.npz</code>에서 가져왔습니다.
+      교수님 값(air 0.6, 상한 1e5)은 저장소 README에 적힌 T01 영상의 결과이며, 내 수건의 정답이 아닙니다.</p>
+  </footer>
+</div>
+
+<script>
+const AIR=[{"air":0.1,"fit":42.28,"held":37.59},{"air":0.2,"fit":35.89,"held":27.72},{"air":0.4,"fit":34.3,"held":24.17},{"air":0.7,"fit":33.94,"held":24.05},{"air":1.2,"fit":36.03,"held":26.67},{"air":2,"fit":39.3,"held":29.67},{"air":3.5,"fit":42.96,"held":37.22},{"air":6,"fit":51.54,"held":38.23}];
+const YOUNG=[{"young":100,"fit":39.97,"held":28.21},{"young":316.23,"fit":37.53,"held":25.27},{"young":1000,"fit":35.23,"held":23.95},{"young":3162.28,"fit":35.2,"held":24.53},{"young":10000,"fit":34.7,"held":23.63},{"young":31622.78,"fit":35.84,"held":24.18},{"young":100000,"fit":36.17,"held":25.05},{"young":316227.77,"fit":35.99,"held":25.89}];
+const FLOOR=35.04, TOL=2.63, AIRBEST=0.487, YOUNGPICK=9996, FITEND=220;
+
+/* ---------- 표 ---------- */
+(function(){
+  const aMin=Math.min(...AIR.map(r=>r.fit)), yMin=Math.min(...YOUNG.map(r=>r.fit));
+  const fmt=v=>v>=1000?v.toExponential(1).replace('e+','×10^').replace('^','').replace(/×10(\d)/,'×10$1'):String(v);
+  document.getElementById('tbody').innerHTML=AIR.map((a,i)=>{
+    const y=YOUNG[i], hi=(a.fit===aMin||y.fit===yMin)?' class="best"':'';
+    const ys=y.young>=1000?(y.young/1000>=1000?(y.young/1e3).toFixed(0)+'e3':y.young.toPrecision(3)):y.young.toFixed(0);
+    return `<tr${hi}><td class="num">${a.air.toFixed(1)}</td><td class="num">${a.fit.toFixed(2)}</td><td class="num">${a.held.toFixed(2)}</td>`+
+           `<td class="num">${Number(y.young).toExponential(2).replace('e+','e')}</td><td class="num">${y.fit.toFixed(2)}</td><td class="num">${y.held.toFixed(2)}</td></tr>`;
+  }).join('');
+})();
+
+/* ---------- 로그축 선형 차트 ---------- */
+function chart(el,rows,xk,opts){
+  const W=460,H=250,L=48,R=12,T=14,B=38;
+  const xs=rows.map(r=>Math.log10(r[xk]));
+  const ys=rows.flatMap(r=>[r.fit,r.held]);
+  const x0=Math.min(...xs),x1=Math.max(...xs);
+  let y0=Math.min(...ys),y1=Math.max(...ys);
+  const pad=(y1-y0)*0.12; y0=Math.max(0,y0-pad); y1+=pad;
+  const X=v=>L+(v-x0)/(x1-x0)*(W-L-R), Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
+  const path=k=>rows.map((r,i)=>(i?'L':'M')+X(Math.log10(r[xk])).toFixed(1)+' '+Y(r[k]).toFixed(1)).join(' ');
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${opts.label}">`;
+  // y 격자
+  for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4, y=Y(v);
+    s+=`<line x1="${L}" x2="${W-R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`;
+    s+=`<text x="${L-7}" y="${(y+4).toFixed(1)}" fill="var(--muted)" font-size="11" text-anchor="end" font-family="var(--font-mono)">${v.toFixed(0)}</text>`;}
+  // 허용 띠
+  if(opts.band){const yb=Y(Math.min(y1,opts.band[1])), yt=Y(Math.max(y0,opts.band[0]));
+    s+=`<rect x="${L}" y="${yb.toFixed(1)}" width="${W-L-R}" height="${Math.max(0,yt-yb).toFixed(1)}" fill="var(--obs)" opacity=".13"/>`;}
+  // 선택값 세로선
+  if(opts.mark!=null){const xm=X(Math.log10(opts.mark));
+    s+=`<line x1="${xm.toFixed(1)}" x2="${xm.toFixed(1)}" y1="${T}" y2="${H-B}" stroke="var(--fg)" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>`;
+    s+=`<text x="${xm.toFixed(1)}" y="${T+11}" fill="var(--fg)" font-size="10.5" text-anchor="middle" font-family="var(--font-mono)">${opts.markLabel}</text>`;}
+  // x 눈금
+  rows.forEach(r=>{const x=X(Math.log10(r[xk]));
+    s+=`<text x="${x.toFixed(1)}" y="${H-B+16}" fill="var(--muted)" font-size="10.5" text-anchor="middle" font-family="var(--font-mono)">${opts.xfmt(r[xk])}</text>`;});
+  s+=`<text x="${(L+(W-R))/2}" y="${H-5}" fill="var(--muted)" font-size="11" text-anchor="middle">${opts.xlabel}</text>`;
+  s+=`<path d="${path('held')}" fill="none" stroke="var(--sim)" stroke-width="1.8" stroke-dasharray="5 4"/>`;
+  s+=`<path d="${path('fit')}" fill="none" stroke="var(--obs)" stroke-width="2.2"/>`;
+  rows.forEach(r=>{const x=X(Math.log10(r[xk]));
+    s+=`<circle cx="${x.toFixed(1)}" cy="${Y(r.held).toFixed(1)}" r="2.8" fill="var(--sim)"/>`;
+    s+=`<circle cx="${x.toFixed(1)}" cy="${Y(r.fit).toFixed(1)}" r="3.2" fill="var(--obs)"/>`;});
+  s+=`<g font-size="11"><rect x="${W-R-104}" y="${T+2}" width="104" height="34" fill="var(--surface)" stroke="var(--line)" rx="4"/>`;
+  s+=`<line x1="${W-R-96}" x2="${W-R-78}" y1="${T+13}" y2="${T+13}" stroke="var(--obs)" stroke-width="2.2"/><text x="${W-R-72}" y="${T+17}" fill="var(--fg)">fit</text>`;
+  s+=`<line x1="${W-R-96}" x2="${W-R-78}" y1="${T+27}" y2="${T+27}" stroke="var(--sim)" stroke-width="1.8" stroke-dasharray="5 4"/><text x="${W-R-72}" y="${T+31}" fill="var(--fg)">held-out</text></g>`;
+  el.innerHTML=s+'</svg>';
+}
+chart(document.getElementById('chartAir'),AIR,'air',{label:'공기 저항에 따른 손실',xlabel:'공기 저항 (N·s/m³)',
+  xfmt:v=>v<1?String(v):v.toFixed(0),mark:AIRBEST,markLabel:'0.487'});
+chart(document.getElementById('chartYoung'),YOUNG,'young',{label:'굽힘 강성에 따른 손실',xlabel:'young (Pa)',
+  xfmt:v=>'1e'+Math.round(Math.log10(v)*2)/2,band:[FLOOR,FLOOR+TOL],mark:YOUNGPICK,markLabel:'1e4'});
+
+/* ---------- 프레임별 최대 점간 거리 ---------- */
+function diamChart(d){
+  const el=document.getElementById('chartDiam'); if(!el||!d.diam) return;
+  const W=760,H=240,L=46,R=14,T=12,B=34,n=d.frames.length,LIM=d.diam.limit;
+  const vals=[...d.diam.obs,...d.diam.sim,LIM].filter(v=>v!=null);
+  let y1=Math.max(...vals),y0=Math.min(...vals); const pad=(y1-y0)*.12; y0=Math.max(0,y0-pad); y1+=pad;
+  const X=i=>L+i/(n-1)*(W-L-R), Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
+  const path=a=>{let s='',pen=false;a.forEach((v,i)=>{if(v==null){pen=false;return;}
+    s+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)+' ';pen=true;});return s;};
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="프레임별 최대 점간 거리">`;
+  s+=`<rect x="${L}" y="${T}" width="${W-L-R}" height="${(Y(LIM)-T).toFixed(1)}" fill="var(--warn)" opacity=".08"/>`;
+  for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4,y=Y(v);
+    s+=`<line x1="${L}" x2="${W-R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`;
+    s+=`<text x="${L-7}" y="${(y+4).toFixed(1)}" fill="var(--muted)" font-size="11" text-anchor="end" font-family="var(--font-mono)">${v.toFixed(0)}</text>`;}
+  s+=`<line x1="${L}" x2="${W-R}" y1="${Y(LIM).toFixed(1)}" y2="${Y(LIM).toFixed(1)}" stroke="var(--warn)" stroke-width="1.6" stroke-dasharray="6 4"/>`;
+  s+=`<text x="${W-R-4}" y="${(Y(LIM)-6).toFixed(1)}" fill="var(--warn)" font-size="11" text-anchor="end">천의 대각선 ${LIM} cm — 이 위는 불가능</text>`;
+  s+=`<path d="${path(d.diam.sim)}" fill="none" stroke="var(--sim)" stroke-width="1.6"/>`;
+  s+=`<path d="${path(d.diam.obs)}" fill="none" stroke="var(--obs)" stroke-width="1.7"/>`;
+  [0,Math.round((n-1)/2),n-1].forEach(i=>{
+    s+=`<text x="${X(i).toFixed(1)}" y="${H-B+18}" fill="var(--muted)" font-size="10.5" text-anchor="middle" font-family="var(--font-mono)">${d.frames[i]}</text>`;});
+  s+=`<text x="${((L+W-R)/2).toFixed(1)}" y="${H-3}" fill="var(--muted)" font-size="11" text-anchor="middle">프레임 — 초록 = 관측, 주황 = 시뮬레이션</text>`;
+  el.innerHTML=s+'</svg>';
+}
+
+/* ---------- 프레임별 3-D 거리 ---------- */
+function distChart(d){
+  const el=document.getElementById('chartDist'); if(!el||!d.dist) return;
+  const W=760,H=240,L=48,R=14,T=12,B=34,n=d.frames.length;
+  const vals=[...d.dist.mine,...d.dist.prof].filter(v=>v!=null);
+  let y1=Math.max(...vals),y0=Math.min(...vals); const pad=(y1-y0)*.1; y0=Math.max(0,y0-pad); y1+=pad;
+  const X=i=>L+i/(n-1)*(W-L-R), Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
+  const path=a=>{let s='',pen=false;a.forEach((v,i)=>{if(v==null){pen=false;return;}
+    s+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)+' ';pen=true;});return s;};
+  const cut=d.fit.lastIndexOf(true);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="프레임별 3-D 거리">`;
+  s+=`<rect x="${X(cut).toFixed(1)}" y="${T}" width="${(W-R-X(cut)).toFixed(1)}" height="${H-T-B}" fill="var(--warn)" opacity=".08"/>`;
+  for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4,y=Y(v);
+    s+=`<line x1="${L}" x2="${W-R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`;
+    s+=`<text x="${L-7}" y="${(y+4).toFixed(1)}" fill="var(--muted)" font-size="11" text-anchor="end" font-family="var(--font-mono)">${v.toFixed(0)}</text>`;}
+  s+=`<text x="${((X(cut)+W-R)/2).toFixed(1)}" y="${T+14}" fill="var(--warn)" font-size="11" text-anchor="middle">held-out</text>`;
+  s+=`<path d="${path(d.dist.prof)}" fill="none" stroke="var(--prof)" stroke-width="1.7"/>`;
+  s+=`<path d="${path(d.dist.mine)}" fill="none" stroke="var(--sim)" stroke-width="1.7"/>`;
+  [0,Math.round((n-1)/2),n-1].forEach(i=>{
+    s+=`<text x="${X(i).toFixed(1)}" y="${H-B+18}" fill="var(--muted)" font-size="10.5" text-anchor="middle" font-family="var(--font-mono)">${d.frames[i]}</text>`;});
+  s+=`<text x="${((L+W-R)/2).toFixed(1)}" y="${H-3}" fill="var(--muted)" font-size="11" text-anchor="middle">프레임</text>`;
+  el.innerHTML=s+'</svg>';
+}
+
+/* ---------- 정답 대조 스트립 ---------- */
+function strip(el,o){
+  const W=560,H=128,L=18,R=18,AX=70;
+  const x0=Math.log10(o.min),x1=Math.log10(o.max);
+  const X=v=>L+(Math.log10(v)-x0)/(x1-x0)*(W-L-R);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label}">`;
+  if(o.band){const a=X(o.band[0]),b=X(o.band[1]);
+    s+=`<rect x="${a.toFixed(1)}" y="${AX-11}" width="${(b-a).toFixed(1)}" height="22" fill="var(--obs)" opacity=".18" rx="3"/>`;
+    s+=`<text x="${((a+b)/2).toFixed(1)}" y="${AX+4}" font-size="10.5" fill="var(--obs)" text-anchor="middle">${o.bandLabel}</text>`;}
+  s+=`<line x1="${L}" x2="${W-R}" y1="${AX}" y2="${AX}" stroke="var(--line)" stroke-width="1.5"/>`;
+  o.ticks.forEach(t=>{const x=X(t);
+    s+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${AX+6}" y2="${AX+11}" stroke="var(--line)" stroke-width="1.5"/>`;
+    s+=`<text x="${x.toFixed(1)}" y="${AX+24}" font-size="10.5" fill="var(--muted)" text-anchor="middle" font-family="var(--font-mono)">${o.tfmt(t)}</text>`;});
+  o.marks.forEach(m=>{
+    const x=X(m.v), up=m.up!==false, lvl=m.lvl||1;
+    const my=up?AX-(lvl===2?34:14):AX+(lvl===2?50:32);
+    const ty=up?my-8:my+14;
+    s+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${AX}" y2="${my}" stroke="${m.c}" stroke-width="1.8"/>`;
+    s+=`<circle cx="${x.toFixed(1)}" cy="${my}" r="4.2" fill="${m.c}"/>`;
+    s+=`<text x="${x.toFixed(1)}" y="${ty}" font-size="11" fill="var(--fg)" text-anchor="middle">${m.label}</text>`;});
+  el.innerHTML=s+'</svg>';
+}
+strip(document.getElementById('stripAir'),{label:'공기 저항 정답 대조',min:0.1,max:10,
+  ticks:[0.1,0.3,1,3,10],tfmt:v=>String(v),
+  marks:[{v:1.5,c:'var(--warn)',label:'합성 정답 1.5',up:true,lvl:1},
+         {v:0.968,c:'var(--sim)',label:'합성에서 되찾은 0.97',up:false,lvl:1},
+         {v:0.6,c:'var(--fg)',label:'교수님 T01 ≈ 0.6',up:false,lvl:2},
+         {v:0.487,c:'var(--hand)',label:'내 수건 0.487',up:true,lvl:2}]});
+strip(document.getElementById('stripYoung'),{label:'굽힘 강성 정답 대조',min:100,max:1e6,
+  ticks:[100,1e3,1e4,1e5,1e6],tfmt:v=>'1e'+Math.round(Math.log10(v)),
+  band:[316,316228],bandLabel:'내 수건에서 배제하지 못한 범위',
+  marks:[{v:20000,c:'var(--warn)',label:'합성 정답 2e4',up:true,lvl:1},
+         {v:46416,c:'var(--sim)',label:'합성 상한 4.6e4',up:false,lvl:1},
+         {v:1e5,c:'var(--fg)',label:'교수님 T01 상한 ≈ 1e5',up:false,lvl:2},
+         {v:9996,c:'var(--hand)',label:'내 수건 채택 1e4',up:true,lvl:2}]});
+
+/* ---------- 3-D 점군 뷰어 ---------- */
+document.querySelectorAll('.figs img').forEach(im=>im.addEventListener('click',()=>im.parentElement.classList.toggle('zoom')));
+
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const badge=document.getElementById('badge'), fnum=document.getElementById('fnum'), slider=document.getElementById('frame');
+let D=null, az=-50*Math.PI/180, el=22*Math.PI/180, zoom=1.3, k=0, playing=false, radius=300, showGrid=true, showTrail=false;
+const GRID=11, LAY={obs:true,mine:true,prof:true,prof_stiff:false};
+
+function resize(){
+  const r=cv.getBoundingClientRect(), dp=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.max(1,Math.round(r.width*dp)); cv.height=Math.max(1,Math.round(r.height*dp));
+  ctx.setTransform(dp,0,0,dp,0,0); draw();
+}
+function basis(){
+  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+  return {r:[-sa,ca,0], u:[-ca*se,-sa*se,ce], f:[ca*ce,sa*ce,se]};
+}
+function draw(){
+  const w=cv.clientWidth,h=cv.clientHeight;
+  ctx.clearRect(0,0,w,h);
+  if(!D) return;
+  const B=basis(), s=Math.min(w,h)*0.47/radius*zoom, cx=w/2, cy=h/2;
+  const proj=p=>p?[cx+(p[0]*B.r[0]+p[1]*B.r[1]+p[2]*B.r[2])*s,
+                   cy-(p[0]*B.u[0]+p[1]*B.u[1]+p[2]*B.u[2])*s,
+                       p[0]*B.f[0]+p[1]*B.f[1]+p[2]*B.f[2]]:null;
+  // 바닥 격자 (중력 기준면)
+  ctx.strokeStyle=css('--line'); ctx.lineWidth=1; ctx.globalAlpha=.26;
+  const gz=-D.center[2]*1000, step=100;
+  for(let i=-2;i<=2;i++){
+    const a=proj([i*step,-2*step,gz]), b=proj([i*step,2*step,gz]);
+    const c=proj([-2*step,i*step,gz]), d=proj([2*step,i*step,gz]);
+    ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+  // 자취
+  if(showTrail){
+    ctx.strokeStyle=css('--obs'); ctx.globalAlpha=.22; ctx.lineWidth=1;
+    for(let h2=0;h2<2;h2++){
+      ctx.beginPath(); let started=false;
+      for(let j=Math.max(0,k-60);j<=k;j++){const p=proj(D.hands[j][h2]); if(!p)continue;
+        started?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]); started=true;}
+      ctx.strokeStyle=css('--hand'); ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+  // 겹쳐 그릴 층: 뒤에서 앞으로 (관측이 맨 위)
+  const S=D.sims||{}, layers=[];
+  if(LAY.prof_stiff&&S.prof_stiff) layers.push(['--prof',S.prof_stiff[k],.5,3.3]);
+  if(LAY.prof&&S.prof)             layers.push(['--prof',S.prof[k],.92,3.7]);
+  if(LAY.mine&&S.mine)             layers.push(['--sim', S.mine[k],.92,3.7]);
+  if(LAY.obs)                      layers.push(['--obs', D.P[k],1,4.4]);
+  for(const [tok,arr,alpha,rad] of layers){
+    const pts=arr.map(proj);
+    if(showGrid){
+      ctx.strokeStyle=css(tok); ctx.globalAlpha=.72*alpha; ctx.lineWidth=1.6; ctx.lineCap='round';
+      for(let v=0;v<GRID;v++)for(let u=0;u<GRID;u++){
+        const i=v*GRID+u;
+        if(u<GRID-1) seg(pts[i],pts[i+1]);
+        if(v<GRID-1) seg(pts[i],pts[i+GRID]);
+      }
+    }
+    const order=pts.filter(Boolean).sort((a,b)=>a[2]-b[2]);
+    for(const p of order){
+      const t=Math.max(0,Math.min(1,(p[2]/radius+1)/2));
+      ctx.fillStyle=css(tok); ctx.globalAlpha=(0.6+0.4*t)*alpha;
+      ctx.beginPath();ctx.arc(p[0],p[1],rad,0,6.284);ctx.fill();
+      ctx.globalAlpha=alpha; ctx.strokeStyle=css('--sunk'); ctx.lineWidth=1.3; ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+  for(const hp of D.hands[k]){const p=proj(hp); if(!p)continue;
+    ctx.fillStyle=css('--hand');ctx.beginPath();ctx.arc(p[0],p[1],6,0,6.284);ctx.fill();
+    ctx.strokeStyle=css('--surface');ctx.lineWidth=1.6;ctx.stroke();}
+  function seg(a,b){if(!a||!b)return;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+}
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||'#888'}
+function setFrame(i){
+  k=Math.max(0,Math.min(D?D.P.length-1:0,i));
+  slider.value=k; fnum.textContent=D?D.frames[k]:k;
+  if(D){const seen=D.P[k].filter(Boolean).length, f1=v=>v==null?'–':v.toFixed(1);
+    const ds=D.dist?` · 내 값 <b style="color:var(--sim)">${f1(D.dist.mine[k])}</b>`+
+      ` · 교수님 <b style="color:var(--prof)">${f1(D.dist.prof[k])}</b> mm`:'';
+    badge.innerHTML=`frame <b>${D.frames[k]}</b> · ${D.t[k].toFixed(2)} s · 보인 점 <b>${seen}</b>/121`+ds+
+      (D.fit[k]?'':' · <span class="ho">held-out</span>');}
+  draw();
+}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,az,el};cv.setPointerCapture(e.pointerId);cv.classList.add('drag')});
+cv.addEventListener('pointermove',e=>{if(!drag)return;
+  az=drag.az+(e.clientX-drag.x)*0.008;
+  el=Math.max(-1.45,Math.min(1.45,drag.el+(e.clientY-drag.y)*0.008));draw()});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{drag=null;cv.classList.remove('drag')}));
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(0.5,Math.min(4,zoom*(e.deltaY<0?1.1:1/1.1)));draw()},{passive:false});
+slider.addEventListener('input',()=>setFrame(+slider.value));
+document.querySelectorAll('.views button').forEach(b=>b.addEventListener('click',()=>{
+  az=+b.dataset.az*Math.PI/180; el=+b.dataset.el*Math.PI/180; draw();}));
+document.getElementById('tgrid').addEventListener('click',e=>{showGrid=!showGrid;e.currentTarget.setAttribute('aria-pressed',showGrid);draw()});
+document.getElementById('ttrail').addEventListener('click',e=>{showTrail=!showTrail;e.currentTarget.setAttribute('aria-pressed',showTrail);draw()});
+[['lobs','obs'],['lmine','mine'],['lprof','prof'],['lstiff','prof_stiff']].forEach(([id,key])=>{
+  document.getElementById(id).addEventListener('click',e=>{
+    LAY[key]=!LAY[key]; e.currentTarget.setAttribute('aria-pressed',LAY[key]); draw();});});
+const playBtn=document.getElementById('play');
+playBtn.addEventListener('click',()=>{playing=!playing;playBtn.textContent=playing?'정지':'재생';playBtn.setAttribute('aria-pressed',playing);
+  if(playing)tick();});
+let last=0;
+function tick(ts){if(!playing)return;
+  if(!last||ts-last>33){last=ts;setFrame(k>=D.P.length-1?0:k+1);}
+  requestAnimationFrame(tick);}
+window.addEventListener('resize',resize);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+
+fetch('cloth.json').then(r=>r.json()).then(d=>{
+  D=d; slider.max=d.P.length-1;
+  let m=0; for(const fr of d.P) for(const p of fr) if(p) m=Math.max(m,Math.abs(p[0]),Math.abs(p[1]),Math.abs(p[2]));
+  radius=m||300;
+  distChart(d); diamChart(d);
+  resize(); setFrame(Math.round(d.P.length*0.33));
+}).catch(()=>{badge.textContent='3-D 데이터를 불러오지 못했습니다'});
+resize();
+</script>
+
+</body>
+</html>
