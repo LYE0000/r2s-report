@@ -141,8 +141,8 @@ footer code{font-family:var(--font-mono);font-size:.95em}
     </div>
     <div class="card tile flag">
       <p class="k">굽힘 강성 (young)</p>
-      <p class="v">3.2×10² – 3.2×10⁵ <span class="u">Pa</span></p>
-      <p class="n">상한 미결정. 범위의 로그 중앙값 1.0×10⁴ Pa를 채택</p>
+      <p class="v">0.32 – 316 <span class="u">kPa</span></p>
+      <p class="n">상한 미결정. 범위의 로그 중앙값 10 kPa를 채택</p>
     </div>
     <div class="card tile">
       <p class="k">굽힘 길이</p>
@@ -192,9 +192,9 @@ footer code{font-family:var(--font-mono);font-size:.95em}
       <div class="ctl">
         <span style="font-size:.8rem;color:var(--muted)">겹쳐 보기</span>
         <button id="lobs" type="button" aria-pressed="true">관측</button>
-        <button id="lmine" type="button" aria-pressed="true">내 값 (young 1e4)</button>
-        <button id="lprof" type="button" aria-pressed="true">교수님 범위 중앙 (3.2e3)</button>
-        <button id="lstiff" type="button" aria-pressed="false">교수님 범위 끝 (1e5)</button>
+        <button id="lmine" type="button" aria-pressed="true">내 값 (10 kPa)</button>
+        <button id="lprof" type="button" aria-pressed="true">교수님 범위 중앙 (3.2 kPa)</button>
+        <button id="lstiff" type="button" aria-pressed="false">교수님 범위 끝 (100 kPa)</button>
       </div>
       <p class="hint">드래그로 회전, 휠로 확대. 세로축이 중력 반대 방향(위)입니다.
         프레임 221부터는 물성을 맞추는 데 쓰지 않은 <span style="color:var(--warn)">held-out</span> 구간입니다.
@@ -208,15 +208,15 @@ footer code{font-family:var(--font-mono);font-size:.95em}
       <p>같은 손 궤적에 물성값만 바꿔 돌린 세 시뮬레이션 — 관측 점과의 평균 3-D 거리 (mm)</p>
     </div>
     <p class="lede" style="margin-bottom:12px">교수님 T01에서 정해진 것은 공기 저항 0.6 하나이고,
-      강성은 "1e5 위는 아니다"라는 상한뿐입니다. 그래서 그 범위를 두 지점 — 로그 중앙값 3.2e3과 끝 1e5 — 으로 대표했습니다.
+      강성은 "100 kPa 위는 아니다"라는 상한뿐입니다. 그래서 그 범위를 두 지점 — 로그 중앙값 3.2 kPa와 끝 100 kPa — 로 대표했습니다.
       두 줄 모두 air는 0.6으로 같습니다.</p>
     <div class="card tblwrap">
       <table>
-        <thead><tr><th>물성값</th><th>young (Pa)</th><th>air</th><th>전체</th><th>fit</th><th>held-out</th></tr></thead>
+        <thead><tr><th>물성값</th><th>young (kPa)</th><th>air</th><th>전체</th><th>fit</th><th>held-out</th></tr></thead>
         <tbody>
-          <tr class="best"><td>내 값</td><td class="num">1.0e4</td><td class="num">0.487</td><td class="num">65.5</td><td class="num">79.1</td><td class="num">47.1</td></tr>
-          <tr><td>교수님 범위 중앙</td><td class="num">3.2e3</td><td class="num">0.600</td><td class="num">65.9</td><td class="num">78.6</td><td class="num">48.6</td></tr>
-          <tr><td>교수님 범위 끝</td><td class="num">1.0e5</td><td class="num">0.600</td><td class="num">68.7</td><td class="num">83.0</td><td class="num">49.4</td></tr>
+          <tr class="best"><td>내 값</td><td class="num">10</td><td class="num">0.487</td><td class="num">65.5</td><td class="num">79.1</td><td class="num">47.1</td></tr>
+          <tr><td>교수님 범위 중앙</td><td class="num">3.2</td><td class="num">0.600</td><td class="num">65.9</td><td class="num">78.6</td><td class="num">48.6</td></tr>
+          <tr><td>교수님 범위 끝</td><td class="num">100</td><td class="num">0.600</td><td class="num">68.7</td><td class="num">83.0</td><td class="num">49.4</td></tr>
         </tbody>
       </table>
     </div>
@@ -234,7 +234,7 @@ footer code{font-family:var(--font-mono);font-size:.95em}
       </div>
       <div class="card limit">
         <h3>뻣뻣한 쪽은 구분됩니다</h3>
-        <p>young을 상한 1e5로 올리면 <span class="num">68.7 mm</span>로 <span class="num">+3.2 mm</span>.
+        <p>young을 상한 100 kPa로 올리면 <span class="num">68.7 mm</span>로 <span class="num">+3.2 mm</span>.
           허용치 2.63 mm를 넘습니다. 다만 그 허용치는 영상 평면에서 잰 값이라, 3-D에서의 잡음은 따로 재지 않았습니다.</p>
       </div>
       <div class="card limit">
@@ -294,18 +294,18 @@ footer code{font-family:var(--font-mono);font-size:.95em}
     <div class="charts">
       <div class="card chart">
         <h3>공기 저항</h3>
-        <p>young을 3.2×10³으로 고정하고 훑음 — 양쪽이 모두 올라가는 뚜렷한 U자</p>
+        <p>young을 3.2 kPa로 고정하고 훑음 — 양쪽이 모두 올라가는 뚜렷한 U자</p>
         <div id="chartAir"></div>
       </div>
       <div class="card chart">
-        <h3>굽힘 강성</h3>
-        <p>공기 저항을 0.487로 고정 — 10³부터 오른쪽 끝까지 허용 띠 안에 머묾</p>
+        <h3>굽힘 강성 (kPa)</h3>
+        <p>공기 저항을 0.487로 고정 — 1 kPa부터 오른쪽 끝까지 허용 띠 안에 머묾</p>
         <div id="chartYoung"></div>
       </div>
     </div>
     <div class="card tblwrap" style="margin-top:14px">
       <table>
-        <thead><tr><th>공기 저항</th><th>fit (mm)</th><th>held-out (mm)</th><th>굽힘 강성</th><th>fit (mm)</th><th>held-out (mm)</th></tr></thead>
+        <thead><tr><th>공기 저항</th><th>fit (mm)</th><th>held-out (mm)</th><th>굽힘 강성 (kPa)</th><th>fit (mm)</th><th>held-out (mm)</th></tr></thead>
         <tbody id="tbody"></tbody>
       </table>
     </div>
@@ -325,8 +325,8 @@ footer code{font-family:var(--font-mono);font-size:.95em}
         <b>아래 막대</b>는 정확도 — 정답을 아는 합성 영상에서 방법이 얼마나 빗나가는가. 빗나간 방향은 항상 <b>과소추정</b>이었습니다.</p>
     </div>
     <div class="card chart" style="padding:16px 18px 10px;margin-top:12px">
-      <h3>굽힘 강성 young (Pa)</h3>
-      <p>막대 하나가 그 방법으로 배제하지 못한 범위입니다. 교수님 T01은 10⁵에서, 합성 영상은 4.6×10⁴에서 막대가 닫혔는데,
+      <h3>굽힘 강성 young (kPa)</h3>
+      <p>막대 하나가 그 방법으로 배제하지 못한 범위입니다. 교수님 T01은 100 kPa에서, 합성 영상은 46 kPa에서 막대가 닫혔는데,
         내 수건만 격자 오른쪽 끝까지 열려 있습니다(화살표). 막대가 길수록 강성을 덜 좁혔다는 뜻입니다.</p>
       <div id="stripYoung"></div>
     </div>
@@ -348,10 +348,10 @@ footer code{font-family:var(--font-mono);font-size:.95em}
       </div>
       <div class="card limit">
         <h3>합성 영상 — 강성 <span class="pass">PASS</span></h3>
-        <p>상한 4.6×10⁴가 정답 2×10⁴을 올바르게 포함. 합성에서는 상한이 유한하게 나왔다는 점이 중요합니다.</p>
+        <p>상한 46 kPa가 정답 20 kPa를 올바르게 포함. 합성에서는 상한이 유한하게 나왔다는 점이 중요합니다.</p>
       </div>
       <div class="card limit">
-        <h3>Ablation — young을 10⁵에서</h3>
+        <h3>Ablation — young을 100 kPa에서</h3>
         <p>공기 저항 0.487 → 0.542, <span class="num">+0.05</span> decade. 강성을 32배 바꿔도 거의 불변이라 두 물성은 사실상 독립입니다.</p>
       </div>
       <div class="card limit">
@@ -369,7 +369,7 @@ footer code{font-family:var(--font-mono);font-size:.95em}
     <div class="limits">
       <div class="card limit">
         <h3>강성의 상한</h3>
-        <p>young을 10³에서 3.2×10⁵까지 320배 올려도 손실 변화가 1.5 mm로 허용치 2.63 mm 안에 머뭅니다.
+        <p>young을 1 kPa에서 316 kPa까지 약 320배 올려도 손실 변화가 1.5 mm로 허용치 2.63 mm 안에 머뭅니다.
           굽힘 길이가 강성의 세제곱근에 비례해, 가장 뻣뻣한 값조차 6 cm로 천 크기 37 cm보다 훨씬 작기 때문입니다.</p>
       </div>
       <div class="card limit">
@@ -384,8 +384,8 @@ footer code{font-family:var(--font-mono);font-size:.95em}
       </div>
       <div class="card limit">
         <h3>T01은 상한이 닫혔는데</h3>
-        <p>교수님 영상 T01은 10⁵부터 손실이 나빠져 상한이 생겼고, 아래쪽은 10²–3×10⁴이 모두 같아 하한이 없었습니다.
-          내 영상은 정반대로 하한(3.2×10²)만 얻었습니다. 손 움직임의 종류와 잡음 수준이 어느 쪽 끝을 드러내는지 가른 것으로 보입니다.</p>
+        <p>교수님 영상 T01은 100 kPa부터 손실이 나빠져 상한이 생겼고, 아래쪽은 0.1–32 kPa가 모두 같아 하한이 없었습니다.
+          내 영상은 정반대로 하한(0.32 kPa)만 얻었습니다. 손 움직임의 종류와 잡음 수준이 어느 쪽 끝을 드러내는지 가른 것으로 보입니다.</p>
       </div>
       <div class="card limit">
         <h3>두께 가정</h3>
@@ -423,8 +423,8 @@ footer code{font-family:var(--font-mono);font-size:.95em}
       </figure>
       <figure class="wide">
         <img src="fig/m4_overlay_compare.png" alt="세 가지 강성으로 돌린 시뮬레이션을 영상에 겹친 것">
-        <figcaption><b>④ 겹쳐 보기</b> — 위에서부터 고른 값(1e4) / 범위 끝(3.2e5) / 그 10배(3.2e6).
-          위 두 줄은 육안으로 구별되지 않아 상한을 정하지 못했음을 보여주고,
+        <figcaption><b>④ 겹쳐 보기</b> — 위에서부터 고른 값(10 kPa) / 범위 끝(316 kPa) / 그 10배(3160 kPa).
+          맨 위 두 줄은 육안으로 구별되지 않아 상한을 정하지 못했음을 보여주고,
           맨 아래 줄의 차이는 뻣뻣해서가 아니라 시뮬레이션이 수치적으로 불안정해진 결과입니다.</figcaption>
       </figure>
     </div>
@@ -454,7 +454,7 @@ footer code{font-family:var(--font-mono);font-size:.95em}
       물성 탐색은 영상 평면(픽셀) 손실, 프레임 0–220 학습 / 221–256 held-out.</p>
     <p>관측 3-D 점은 <code>results_T01.zip</code>의 <code>obs.npz</code>, 시뮬레이션 두 벌은 같은 손 궤적에
       물성값만 바꿔 MuJoCo로 돌린 <code>sims.npz</code>에서 가져왔습니다.
-      교수님 값(air 0.6, 상한 1e5)은 저장소 README에 적힌 T01 영상의 결과이며, 내 수건의 정답이 아닙니다.</p>
+      교수님 값(air 0.6, 상한 100 kPa)은 저장소 README에 적힌 T01 영상의 결과이며, 내 수건의 정답이 아닙니다.</p>
   </footer>
 </div>
 
@@ -462,6 +462,7 @@ footer code{font-family:var(--font-mono);font-size:.95em}
 const AIR=[{"air":0.1,"fit":42.28,"held":37.59},{"air":0.2,"fit":35.89,"held":27.72},{"air":0.4,"fit":34.3,"held":24.17},{"air":0.7,"fit":33.94,"held":24.05},{"air":1.2,"fit":36.03,"held":26.67},{"air":2,"fit":39.3,"held":29.67},{"air":3.5,"fit":42.96,"held":37.22},{"air":6,"fit":51.54,"held":38.23}];
 const YOUNG=[{"young":100,"fit":39.97,"held":28.21},{"young":316.23,"fit":37.53,"held":25.27},{"young":1000,"fit":35.23,"held":23.95},{"young":3162.28,"fit":35.2,"held":24.53},{"young":10000,"fit":34.7,"held":23.63},{"young":31622.78,"fit":35.84,"held":24.18},{"young":100000,"fit":36.17,"held":25.05},{"young":316227.77,"fit":35.99,"held":25.89}];
 const FLOOR=35.04, TOL=2.63, AIRBEST=0.487, YOUNGPICK=9996, FITEND=220;
+const kPa=v=>{const k=v/1000; return k<1?k.toFixed(k<0.5?2:1).replace(/\.?0+$/,''):k<10?String(+k.toFixed(1)):String(Math.round(k));};
 
 /* ---------- 표 ---------- */
 (function(){
@@ -471,7 +472,7 @@ const FLOOR=35.04, TOL=2.63, AIRBEST=0.487, YOUNGPICK=9996, FITEND=220;
     const y=YOUNG[i], hi=(a.fit===aMin||y.fit===yMin)?' class="best"':'';
     const ys=y.young>=1000?(y.young/1000>=1000?(y.young/1e3).toFixed(0)+'e3':y.young.toPrecision(3)):y.young.toFixed(0);
     return `<tr${hi}><td class="num">${a.air.toFixed(1)}</td><td class="num">${a.fit.toFixed(2)}</td><td class="num">${a.held.toFixed(2)}</td>`+
-           `<td class="num">${Number(y.young).toExponential(2).replace('e+','e')}</td><td class="num">${y.fit.toFixed(2)}</td><td class="num">${y.held.toFixed(2)}</td></tr>`;
+           `<td class="num">${kPa(y.young)}</td><td class="num">${y.fit.toFixed(2)}</td><td class="num">${y.held.toFixed(2)}</td></tr>`;
   }).join('');
 })();
 
@@ -513,8 +514,8 @@ function chart(el,rows,xk,opts){
 }
 chart(document.getElementById('chartAir'),AIR,'air',{label:'공기 저항에 따른 손실',xlabel:'공기 저항 (N·s/m³)',
   xfmt:v=>v<1?String(v):v.toFixed(0),mark:AIRBEST,markLabel:'0.487'});
-chart(document.getElementById('chartYoung'),YOUNG,'young',{label:'굽힘 강성에 따른 손실',xlabel:'young (Pa)',
-  xfmt:v=>'1e'+Math.round(Math.log10(v)*2)/2,band:[FLOOR,FLOOR+TOL],mark:YOUNGPICK,markLabel:'1e4'});
+chart(document.getElementById('chartYoung'),YOUNG,'young',{label:'굽힘 강성에 따른 손실',xlabel:'굽힘 강성 young (kPa)',
+  xfmt:v=>kPa(v),band:[FLOOR,FLOOR+TOL],mark:YOUNGPICK,markLabel:'10 kPa'});
 
 /* ---------- 프레임별 최대 점간 거리 ---------- */
 function diamChart(d){
@@ -583,10 +584,10 @@ function bars(el,o){
   el.innerHTML=s+'</svg>';
 }
 function rows(el,o){
-  const W=560,L=92,R=14,T=16,RH=34,AXH=24;
-  const n=o.rows.length, H=T+n*RH+AXH;
+  const W=560,L=92,R=14,T=16,RH=40,AXH=30;
+  const n=o.rows.length, AY=T+n*RH+8, H=AY+AXH;
   const x0=Math.log10(o.min),x1=Math.log10(o.max);
-  const X=v=>L+(Math.log10(v)-x0)/(x1-x0)*(W-L-R), AY=T+n*RH;
+  const X=v=>L+(Math.log10(v)-x0)/(x1-x0)*(W-L-R);
   let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label}">`;
   o.ticks.forEach(t=>s+=`<line x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="${T-4}" y2="${AY}" stroke="var(--line)" opacity=".7"/>`);
   o.rows.forEach((r,i)=>{
@@ -613,16 +614,17 @@ function rows(el,o){
   });
   s+=`<line x1="${L}" x2="${W-R}" y1="${AY}" y2="${AY}" stroke="var(--line)" stroke-width="1.5"/>`;
   o.ticks.forEach(t=>s+=`<text x="${X(t).toFixed(1)}" y="${AY+16}" font-size="10.5" fill="var(--muted)" text-anchor="middle" font-family="var(--font-mono)">${o.tfmt(t)}</text>`);
+  if(o.unit) s+=`<text x="${W-R}" y="${AY+29}" font-size="10.5" fill="var(--muted)" text-anchor="end">${o.unit}</text>`;
   el.innerHTML=s+'</svg>';
 }
 bars(document.getElementById('stripAir'),{label:'공기 저항 차이',max:0.4,limit:0.3,limitLabel:'채점 기준 0.30',
   bars:[{name:'교수님 T01과의 차이',note:'0.487  vs  0.60',v:0.09,c:'var(--hand)'},
         {name:'합성 영상에서의 오차',note:'0.97  vs  정답 1.50',v:0.19,c:'var(--sim)'}]});
 rows(document.getElementById('stripYoung'),{label:'굽힘 강성 범위 대조',min:100,max:1e6,
-  ticks:[100,1e3,1e4,1e5,1e6],tfmt:v=>'1e'+Math.round(Math.log10(v)),
-  rows:[{name:'내 수건',c:'var(--hand)',range:[316,316228],open:true,note:'상한 없음 — 격자 끝까지 열림',points:[{v:9996,t:'채택 1e4',below:true}]},
-        {name:'교수님 T01',c:'var(--fg)',range:[100,1e5],note:'1e5에서 닫힘'},
-        {name:'합성 영상',c:'var(--sim)',range:[100,46416],note:'4.6e4에서 닫힘',points:[{v:20000,t:'정답 2e4',c:'var(--warn)',below:true}]}]});
+  ticks:[100,1e3,1e4,1e5,1e6],tfmt:v=>kPa(v),unit:'kPa',
+  rows:[{name:'내 수건',c:'var(--hand)',range:[316,316228],open:true,note:'상한 없음 — 격자 끝까지 열림',points:[{v:9996,t:'채택 10 kPa',below:true}]},
+        {name:'교수님 T01',c:'var(--fg)',range:[100,1e5],note:'100 kPa에서 닫힘'},
+        {name:'합성 영상',c:'var(--sim)',range:[100,46416],note:'46 kPa에서 닫힘',points:[{v:20000,t:'정답 20 kPa',c:'var(--warn)',below:true}]}]});
 
 /* ---------- 3-D 점군 뷰어 ---------- */
 document.querySelectorAll('.figs img').forEach(im=>im.addEventListener('click',()=>im.parentElement.classList.toggle('zoom')));
