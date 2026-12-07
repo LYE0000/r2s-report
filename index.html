@@ -106,8 +106,10 @@ tr.best td{color:var(--obs)}
 figure{margin:0}
 figure img{display:block;width:100%;max-width:100%;
   border:1px solid var(--line);border-radius:8px;background:var(--sunk);cursor:zoom-out}
-figure.compact img{max-height:230px;object-fit:contain;object-position:left top;cursor:zoom-in}
-figure.wide.compact img{max-height:180px}
+figure.tall img{max-height:420px;object-fit:contain;object-position:left top;cursor:zoom-in}
+figure.alt img{max-height:230px;object-fit:contain;object-position:left top;cursor:zoom-in}
+figure.wide.alt img{max-height:180px}
+figure.tall.alt img{max-height:none;object-fit:initial;cursor:zoom-out}
 figcaption{font-size:.83rem;color:var(--muted);margin-top:7px}
 figcaption b{color:var(--fg);font-weight:500}
 
@@ -398,15 +400,15 @@ footer code{font-family:var(--font-mono);font-size:.95em}
   <section>
     <div class="shead">
       <h2>파이프라인</h2>
-      <p>사진 한 장과 영상 하나가 물성이 되기까지 — 그림을 클릭하면 작게 접힙니다</p>
+      <p>사진 한 장과 영상 하나가 물성이 되기까지 — 그림을 클릭하면 크기가 바뀝니다</p>
     </div>
     <div class="figs">
-      <figure>
+      <figure class="tall">
         <img src="fig/corners.jpg" alt="평평하게 편 수건 사진 위의 SAM 마스크와 네 모서리">
         <figcaption><b>⓪ 메쉬</b> — 평평하게 편 사진에서 Grounding DINO가 천을 찾고 SAM 2.1이 마스크를 만든 뒤,
           볼록 껍질을 사각형으로 근사해 모서리 c0–c3를 얻습니다. 자로 잰 37 × 39 cm를 넣어 21 × 19 격자(399 꼭짓점, 간격 2 cm) 메쉬가 나옵니다.</figcaption>
       </figure>
-      <figure>
+      <figure class="tall">
         <img src="fig/reprojection.jpg" alt="만든 메쉬를 원래 사진에 다시 투영한 결과">
         <figcaption><b>⓪ 검산</b> — 만든 메쉬를 원래 사진에 다시 그려 마스크와 비교합니다. IoU 0.983.</figcaption>
       </figure>
@@ -627,7 +629,7 @@ rows(document.getElementById('stripYoung'),{label:'굽힘 강성 범위 대조',
         {name:'합성 영상',c:'var(--sim)',range:[100,46416],note:'46 kPa에서 닫힘',points:[{v:20000,t:'정답 20 kPa',c:'var(--warn)',below:true}]}]});
 
 /* ---------- 3-D 점군 뷰어 ---------- */
-document.querySelectorAll('.figs img').forEach(im=>im.addEventListener('click',()=>im.parentElement.classList.toggle('compact')));
+document.querySelectorAll('.figs img').forEach(im=>im.addEventListener('click',()=>im.parentElement.classList.toggle('alt')));
 
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const badge=document.getElementById('badge'), fnum=document.getElementById('fnum'), slider=document.getElementById('frame');
