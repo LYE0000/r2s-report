@@ -314,7 +314,7 @@ footer code{font-family:var(--font-mono);font-size:.95em}
   <section>
     <div class="shead">
       <h2>기준값과 대조</h2>
-      <p>같은 로그 축 위에 — 합성 영상의 정답, 교수님 영상 T01, 내 수건의 추정값</p>
+      <p>행마다 출처를 나누고 같은 로그 축에 올렸습니다 — 간격과 막대 길이가 곧 차이입니다</p>
     </div>
     <div class="card chart" style="padding:16px 18px 10px">
       <h3>공기 저항 (N·s/m³)</h3>
@@ -325,8 +325,8 @@ footer code{font-family:var(--font-mono);font-size:.95em}
     </div>
     <div class="card chart" style="padding:16px 18px 10px;margin-top:12px">
       <h3>굽힘 강성 young (Pa)</h3>
-      <p>초록 띠가 내 수건에서 배제하지 못한 범위입니다. 교수님 T01은 10⁵부터 손실이 나빠져 상한이 닫혔고,
-        합성 영상도 4.6×10⁴에서 닫혔습니다. 내 수건만 격자 오른쪽 끝까지 열려 있습니다.</p>
+      <p>막대 하나가 그 방법으로 배제하지 못한 범위입니다. 교수님 T01은 10⁵에서, 합성 영상은 4.6×10⁴에서 막대가 닫혔는데,
+        내 수건만 격자 오른쪽 끝까지 열려 있습니다(화살표). 막대가 길수록 강성을 덜 좁혔다는 뜻입니다.</p>
       <div id="stripYoung"></div>
     </div>
     <p class="hint">세 값의 성격이 다릅니다. <b>합성 영상</b>은 시뮬레이터가 만든 진짜 정답,
@@ -564,38 +564,50 @@ function distChart(d){
 }
 
 /* ---------- 정답 대조 스트립 ---------- */
-function strip(el,o){
-  const W=560,H=70,L=16,R=16,AX=34;
+function rows(el,o){
+  const W=560,L=92,R=14,T=16,RH=34,AXH=24;
+  const n=o.rows.length, H=T+n*RH+AXH;
   const x0=Math.log10(o.min),x1=Math.log10(o.max);
-  const X=v=>L+(Math.log10(v)-x0)/(x1-x0)*(W-L-R);
+  const X=v=>L+(Math.log10(v)-x0)/(x1-x0)*(W-L-R), AY=T+n*RH;
   let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label}">`;
-  if(o.band){const a=X(o.band[0]),b=X(o.band[1]);
-    s+=`<rect x="${a.toFixed(1)}" y="${AX-12}" width="${(b-a).toFixed(1)}" height="24" fill="var(--obs)" opacity=".2" rx="3"/>`;}
-  s+=`<line x1="${L}" x2="${W-R}" y1="${AX}" y2="${AX}" stroke="var(--line)" stroke-width="1.5"/>`;
-  o.ticks.forEach(t=>{const x=X(t);
-    s+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${AX+8}" y2="${AX+13}" stroke="var(--line)" stroke-width="1.5"/>`;
-    s+=`<text x="${x.toFixed(1)}" y="${AX+27}" font-size="11" fill="var(--muted)" text-anchor="middle" font-family="var(--font-mono)">${o.tfmt(t)}</text>`;});
-  o.marks.forEach(m=>{const x=X(m.v);
-    s+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${AX-15}" y2="${AX+5}" stroke="${m.c}" stroke-width="2"/>`;
-    s+=`<circle cx="${x.toFixed(1)}" cy="${AX-15}" r="4.5" fill="${m.c}" stroke="var(--surface)" stroke-width="1.5"/>`;});
-  s+='</svg>';
-  const keys=(o.band?`<span class="key"><i class="band"></i>${o.bandLabel}</span>`:'')+
-    o.marks.map(m=>`<span class="key"><i style="background:${m.c}"></i>${m.label} <b class="num">${m.vlabel}</b></span>`).join('');
-  el.innerHTML=s+`<div class="keys">${keys}</div>`;
+  o.ticks.forEach(t=>s+=`<line x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="${T-4}" y2="${AY}" stroke="var(--line)" opacity=".7"/>`);
+  o.rows.forEach((r,i)=>{
+    const y=T+i*RH+RH/2;
+    s+=`<text x="${L-10}" y="${y+4}" font-size="11.5" fill="var(--fg)" text-anchor="end">${r.name}</text>`;
+    if(r.range){
+      const a=X(r.range[0]),b=X(r.range[1]);
+      s+=`<rect x="${a.toFixed(1)}" y="${y-8}" width="${(b-a).toFixed(1)}" height="16" fill="${r.c}" opacity=".28" rx="3"/>`;
+      s+=`<line x1="${a.toFixed(1)}" x2="${a.toFixed(1)}" y1="${y-9}" y2="${y+9}" stroke="${r.c}" stroke-width="2.4"/>`;
+      if(r.open) s+=`<path d="M${(b-1).toFixed(1)} ${y-8} l10 8 l-10 8 z" fill="${r.c}"/>`;
+      else s+=`<line x1="${b.toFixed(1)}" x2="${b.toFixed(1)}" y1="${y-9}" y2="${y+9}" stroke="${r.c}" stroke-width="2.4"/>`;
+      if(r.note) s+=`<text x="${(a+9).toFixed(1)}" y="${y+4}" font-size="10.5" fill="var(--fg)">${r.note}</text>`;
+    }
+    if(r.gap){const a=X(r.gap.a),b=X(r.gap.b);
+      s+=`<line x1="${a.toFixed(1)}" x2="${b.toFixed(1)}" y1="${y}" y2="${y}" stroke="${r.c}" stroke-width="2" stroke-dasharray="4 3"/>`;
+      s+=`<text x="${((a+b)/2).toFixed(1)}" y="${y-11}" font-size="10.5" fill="${r.c}" text-anchor="middle">${r.gap.t}</text>`;}
+    (r.points||[]).forEach(p=>{const x=X(p.v);
+      s+=`<circle cx="${x.toFixed(1)}" cy="${y}" r="5.2" fill="${p.c||r.c}" stroke="var(--surface)" stroke-width="1.6"/>`;
+      if(!p.t) return;
+      const an=p.side==='left'?'end':p.side==='right'?'start':'middle';
+      const tx=p.side==='left'?x-10:p.side==='right'?x+10:x;
+      const ty=p.side?y+4:y+(p.below?17:-10);
+      s+=`<text x="${tx.toFixed(1)}" y="${ty}" font-size="10.5" fill="var(--muted)" text-anchor="${an}" font-family="var(--font-mono)">${p.t}</text>`;});
+  });
+  s+=`<line x1="${L}" x2="${W-R}" y1="${AY}" y2="${AY}" stroke="var(--line)" stroke-width="1.5"/>`;
+  o.ticks.forEach(t=>s+=`<text x="${X(t).toFixed(1)}" y="${AY+16}" font-size="10.5" fill="var(--muted)" text-anchor="middle" font-family="var(--font-mono)">${o.tfmt(t)}</text>`);
+  el.innerHTML=s+'</svg>';
 }
-strip(document.getElementById('stripAir'),{label:'공기 저항 정답 대조',min:0.1,max:10,
+rows(document.getElementById('stripAir'),{label:'공기 저항 대조',min:0.1,max:10,
   ticks:[0.1,0.3,1,3,10],tfmt:v=>String(v),
-  marks:[{v:0.487,c:'var(--hand)',label:'내 수건',vlabel:'0.487'},
-         {v:0.6,c:'var(--fg)',label:'교수님 T01',vlabel:'≈ 0.6'},
-         {v:0.968,c:'var(--sim)',label:'합성에서 되찾음',vlabel:'0.97'},
-         {v:1.5,c:'var(--warn)',label:'합성 정답',vlabel:'1.5'}]});
-strip(document.getElementById('stripYoung'),{label:'굽힘 강성 정답 대조',min:100,max:1e6,
+  rows:[{name:'내 수건',c:'var(--hand)',points:[{v:0.487,t:'0.487'}]},
+        {name:'교수님 T01',c:'var(--fg)',gap:{a:0.487,b:0.6,t:'0.09 decade'},points:[{v:0.6,t:'0.6',side:'right'}]},
+        {name:'합성 영상',c:'var(--sim)',gap:{a:0.968,b:1.5,t:'0.19 decade 과소추정'},
+         points:[{v:0.968,t:'추정 0.97',side:'left'},{v:1.5,t:'정답 1.5',c:'var(--warn)',side:'right'}]}]});
+rows(document.getElementById('stripYoung'),{label:'굽힘 강성 범위 대조',min:100,max:1e6,
   ticks:[100,1e3,1e4,1e5,1e6],tfmt:v=>'1e'+Math.round(Math.log10(v)),
-  band:[316,316228],bandLabel:'내 수건에서 배제하지 못한 범위 <b class="num">3.2e2 – 3.2e5</b>',
-  marks:[{v:9996,c:'var(--hand)',label:'내 수건 채택',vlabel:'1e4'},
-         {v:20000,c:'var(--warn)',label:'합성 정답',vlabel:'2e4'},
-         {v:46416,c:'var(--sim)',label:'합성 상한',vlabel:'4.6e4'},
-         {v:1e5,c:'var(--fg)',label:'교수님 T01 상한',vlabel:'≈ 1e5'}]});
+  rows:[{name:'내 수건',c:'var(--hand)',range:[316,316228],open:true,note:'상한 없음 — 격자 끝까지 열림',points:[{v:9996,t:'채택 1e4',below:true}]},
+        {name:'교수님 T01',c:'var(--fg)',range:[100,1e5],note:'1e5에서 닫힘'},
+        {name:'합성 영상',c:'var(--sim)',range:[100,46416],note:'4.6e4에서 닫힘',points:[{v:20000,t:'정답 2e4',c:'var(--warn)',below:true}]}]});
 
 /* ---------- 3-D 점군 뷰어 ---------- */
 document.querySelectorAll('.figs img').forEach(im=>im.addEventListener('click',()=>im.parentElement.classList.toggle('zoom')));
